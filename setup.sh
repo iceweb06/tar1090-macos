@@ -7,7 +7,11 @@ if ! command -v brew >/dev/null 2>&1; then
   echo "Homebrew is required. Install it from https://brew.sh/"
   exit 1
 fi
-
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "Python 3 is required. Install it with Homebrew:"
+  echo "  brew install python"
+  exit 1
+fi
 if ! command -v readsb >/dev/null 2>&1; then
   echo "Installing readsb with Homebrew..."
   brew install readsb
