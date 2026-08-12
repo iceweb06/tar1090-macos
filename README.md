@@ -1,58 +1,64 @@
-# tar1090 on macOS with RTL-SDR V4
+# tar1090 on macOS with RTL-SDR
 
-A small macOS helper setup for running [readsb](https://github.com/wiedehopf/readsb) with [tar1090](https://github.com/wiedehopf/tar1090) and an RTL-SDR dongle.
+**The easiest way to run tar1090 on macOS with an RTL-SDR.**
 
-This project is intentionally simple: readsb decodes the live ADS-B signals, tar1090 provides the web interface, and Python's built-in HTTP server serves the interface locally.
+This project provides a simple, native macOS setup for **ADS-B aircraft tracking** using:
 
-## What this does
+* **RTL-SDR / RTL-SDR V4** — SDR receiver
+* **readsb** — ADS-B decoder
+* **tar1090** — aircraft tracking web interface
+
+No Linux VM, Docker, or Raspberry Pi required.
+
+## How it works
 
 ```text
 RTL-SDR V4
-   ↓
-readsb
-   ↓
+    ↓
+  readsb
+    ↓
 aircraft.json
-   ↓
-tar1090 web interface
-   ↓
+    ↓
+ tar1090
+    ↓
 http://localhost:8081
 ```
 
-The aircraft database (`aircraft.csv.gz`) supplies static aircraft metadata such as registration and type. It is **not** the live flight-route source. Route lookup is handled separately by tar1090's route API when `Lookup route` is enabled.
+`readsb` receives and decodes live ADS-B signals from the RTL-SDR. `tar1090` reads the resulting aircraft data and provides the web interface.
+
+The Python HTTP server included with macOS/Python serves the tar1090 interface locally.
 
 ## Requirements
 
-- macOS (Intel or Apple Silicon)
-- RTL-SDR dongle, e.g. RTL-SDR Blog V4
-- Homebrew
-- Python 3
-- Internet access for the initial tar1090/database download
+* macOS — Intel or Apple Silicon
+* RTL-SDR dongle — for example, RTL-SDR Blog V4
+* [Homebrew](https://brew.sh/)
+* Python 3
+* Internet access for the initial setup
 
-## Quick start
+## Quick Start
 
 ### 1. Install Homebrew
 
-Install Homebrew from https://brew.sh/ if it is not already installed.
+If Homebrew is not already installed, install it from [brew.sh](https://brew.sh/).
 
-### 2. Download this project
+### 2. Download this repository
 
-Clone this repository or download it as a ZIP.
+Clone the repository or download it as a ZIP and open Terminal in the project directory.
 
-### 3. Run setup
-
-From the project directory:
+### 3. Run the setup script
 
 ```bash
 chmod +x setup.sh run-tar1090.sh
 ./setup.sh
 ```
 
-The setup script:
+The setup script will:
 
-- installs `readsb` with Homebrew if needed;
-- clones `tar1090` into `~/tar1090` if needed;
-- downloads `aircraft.csv.gz` from the `tar1090-db` repository;
-- enables tar1090 route lookup in its current defaults.
+* Install `readsb` with Homebrew if it is not already installed
+* Clone `tar1090` into `~/tar1090` if it is not already present
+* Download the aircraft database
+* Configure tar1090 route lookup
 
 ### 4. Start the receiver
 
@@ -60,17 +66,47 @@ The setup script:
 ./run-tar1090.sh
 ```
 
-The script starts `readsb`, writes JSON data to `~/tar1090/html/data/`, starts Python's built-in web server on port 8081, and opens:
+The script starts `readsb`, writes live aircraft data to:
 
-http://localhost:8081
+```text
+~/tar1090/html/data/
+```
 
-## Route lookup
+and starts a local web server on port `8081`.
 
-In tar1090, open Settings and make sure **Lookup route** is enabled.
+Open:
 
-A route shown by tar1090 is separate from the ADS-B position data received directly by your RTL-SDR. A wrong origin/destination does not necessarily mean the SDR or antenna is wrong; it can be a route-lookup mismatch.
+**http://localhost:8081**
 
-## Useful files
+You should now see your live ADS-B aircraft traffic.
+
+## Route Lookup
+
+tar1090 can display additional information such as flight routes using its route lookup functionality.
+
+In tar1090:
+
+**Settings → Lookup route**
+
+Make sure it is enabled if you want route information.
+
+### Important
+
+Route information is **not transmitted as part of the basic ADS-B position data** received by your RTL-SDR.
+
+The aircraft database provides relatively static information such as:
+
+* Registration
+* Aircraft type
+* Other aircraft metadata
+
+Route information is obtained separately through tar1090's route lookup system.
+
+Therefore, an incorrect or missing route does **not necessarily mean that your RTL-SDR, antenna, or reception is malfunctioning.**
+
+## Useful Files
+
+The main files used by this setup are:
 
 ```text
 ~/tar1090/html/data/aircraft.json
@@ -78,18 +114,129 @@ A route shown by tar1090 is separate from the ADS-B position data received direc
 /tmp/tar1090-http.log
 ```
 
-`aircraft.json` is the live readsb output. The upstream readsb documentation notes that the file is normally refreshed about once per second when using the JSON output option. See the readsb JSON documentation for the format and database-enriched fields.
+### `aircraft.json`
+
+This is the live aircraft data produced by `readsb`.
+
+### `aircraft.csv.gz`
+
+This is the aircraft database used to provide additional aircraft metadata.
+
+### `tar1090-http.log`
+
+The local Python HTTP server log.
+
+## Troubleshooting
+
+### `readsb: command not found`
+
+Make sure Homebrew is installed and run:
+
+```bash
+brew install readsb
+```
+
+Then run the setup script again:
+
+```bash
+./setup.sh
+```
+
+### No RTL-SDR device detected
+
+Make sure:
+
+1. The RTL-SDR dongle is connected directly to the Mac.
+2. The USB device is visible to macOS.
+3. No other SDR application is currently using the dongle.
+
+You can check connected USB devices with:
+
+```bash
+system_profiler SPUSBDataType
+```
+
+Look for your RTL-SDR device.
+
+### The browser cannot connect to `localhost:8081`
+
+Make sure `run-tar1090.sh` is still running in Terminal.
+
+You can also check whether port 8081 is already being used:
+
+```bash
+lsof -i :8081
+```
+
+If another application is using the port, stop that application before starting tar1090.
+
+### No aircraft are showing
+
+Check the following:
+
+* The RTL-SDR is connected.
+* The antenna is connected.
+* The antenna is positioned reasonably well.
+* You are using an antenna suitable for the 1090 MHz ADS-B band.
+* You are in an area with aircraft traffic.
+* `readsb` is running without errors.
+
+For best reception, place the antenna as high and unobstructed as practical.
+
+### Aircraft are visible but routes are missing
+
+This is usually a route lookup issue rather than an SDR reception issue.
+
+Check:
+
+**tar1090 → Settings → Lookup route**
+
+Also keep in mind that route information is obtained separately from the live ADS-B reception.
 
 ## Stopping
 
-Press `Ctrl+C` in the terminal running the script.
+Press:
 
-## Notes
+```text
+Ctrl+C
+```
 
-This is a community helper script, not an official macOS installer for tar1090.
+in the terminal running `run-tar1090.sh`.
 
-The tar1090 project documents a macOS setup based on a Homebrew readsb installation, a tar1090 checkout, the aircraft database, and a simple Python HTTP server. This repository packages that approach into a small repeatable setup.
+## What This Project Is
+
+This repository is a **community macOS helper setup** for running tar1090 with an RTL-SDR.
+
+It does not replace or modify the upstream `readsb` or `tar1090` projects.
+
+Instead, it packages the required components into a simple macOS workflow:
+
+```text
+RTL-SDR
+   +
+readsb
+   +
+tar1090
+   +
+aircraft database
+   ↓
+Simple macOS ADS-B receiver
+```
+
+The goal is to make running tar1090 on macOS straightforward without requiring a Linux machine, Raspberry Pi, virtual machine, or Docker setup.
+
+## Upstream Projects
+
+This project relies on several excellent open-source projects:
+
+* [readsb](https://github.com/wiedehopf/readsb)
+* [tar1090](https://github.com/wiedehopf/tar1090)
+* [tar1090-db](https://github.com/wiedehopf/tar1090-db)
+
+Please refer to the upstream projects for their documentation, licensing, and technical details.
 
 ## License
 
-MIT. This helper code is original to this repository. `readsb`, `tar1090`, and the aircraft database remain under their respective upstream licenses and terms.
+This helper code is released under the MIT License.
+
+`readsb`, `tar1090`, and the aircraft database are separate projects and remain subject to their respective licenses and terms.
