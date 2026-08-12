@@ -1,47 +1,72 @@
 #!/bin/zsh
+
 set -e
 
-TAR1090_DIR="$HOME/tar1090"
+echo "=== tar1090 macOS setup ==="
+echo
+
+# Check for Homebrew
 
 if ! command -v brew >/dev/null 2>&1; then
-  echo "Homebrew is required. Install it from https://brew.sh/"
-  exit 1
+echo "Error: Homebrew is not installed."
+echo "Install it from https://brew.sh/"
+exit 1
 fi
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "Python 3 is required. Install it with Homebrew:"
-  echo "  brew install python"
-  exit 1
-fi
+
+# Install readsb if needed
+
 if ! command -v readsb >/dev/null 2>&1; then
-  echo "Installing readsb with Homebrew..."
-  brew install readsb
+echo "Installing readsb..."
+brew install readsb
 else
-  echo "readsb is already installed."
+echo "readsb is already installed."
 fi
 
-if [ ! -d "$TAR1090_DIR/.git" ]; then
-  echo "Cloning tar1090..."
-  git clone --depth 1 https://github.com/wiedehopf/tar1090 "$TAR1090_DIR"
+# Clone tar1090 if needed
+
+if [ ! -d "$HOME/tar1090" ]; then
+echo "Cloning tar1090..."
+git clone https://github.com/wiedehopf/tar1090.git "$HOME/tar1090"
 else
-  echo "tar1090 already exists at $TAR1090_DIR"
+echo "tar1090 already exists at $HOME/tar1090."
 fi
 
-mkdir -p "$TAR1090_DIR/db" "$TAR1090_DIR/html/data"
+# Create required directories
 
+mkdir -p "$HOME/tar1090/db"
+mkdir -p "$HOME/tar1090/html/data"
+
+# Download aircraft database if needed
+
+if [ ! -f "$HOME/tar1090/db/aircraft.csv.gz" ]; then
 echo "Downloading aircraft database..."
-curl -L --fail --silent --show-error \
-  -o "$TAR1090_DIR/db/aircraft.csv.gz" \
-  https://github.com/wiedehopf/tar1090-db/raw/csv/aircraft.csv.gz
 
-# Enable tar1090's route lookup in the current UI defaults.
-DEFAULTS="$TAR1090_DIR/html/defaults.js"
-if grep -q "let useRouteAPI = false;" "$DEFAULTS"; then
-  sed -i '' 's/let useRouteAPI = false;/let useRouteAPI = true;/' "$DEFAULTS"
+```
+curl -L \
+    -o "$HOME/tar1090/db/aircraft.csv.gz" \
+    https://github.com/wiedehopf/tar1090-db/raw/master/aircraft.csv.gz
+```
+
+else
+echo "Aircraft database already exists."
 fi
 
-# Keep the route API at tar1090's current default endpoint if the variable exists.
-# No adsb.lol override is applied here.
+# Enable route lookup
+
+if [ -f "$HOME/tar1090/html/config.js" ]; then
+if ! grep -q "Lookup route" "$HOME/tar1090/html/config.js"; then
+echo "Note: route lookup configuration was not found in config.js."
+fi
+fi
 
 echo
-echo "Setup complete. Run:"
-echo "  $HOME/tar1090-macos/run-tar1090.sh"
+echo "=== Setup complete ==="
+echo
+echo "Start tar1090 with:"
+echo
+echo "    ./run-tar1090.sh"
+echo
+echo "Then open:"
+echo
+echo "    http://localhost:8081"
+echo
