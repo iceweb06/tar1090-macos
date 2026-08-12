@@ -1,35 +1,60 @@
 #!/bin/zsh
-set -e
 
-TAR1090_DIR="$HOME/tar1090"
-DATA_DIR="$TAR1090_DIR/html/data"
+# Create required directories
 
-mkdir -p "$DATA_DIR"
+mkdir -p "$HOME/tar1090/html/data"
 
-readsb \
-  --device-type rtlsdr \
-  --freq 1090000000 \
-  --gain auto \
-  --db-file="$TAR1090_DIR/db/aircraft.csv.gz" \
-  --db-file-lt \
-  --interactive \
-  --write-json-every 1 \
-  --write-json="$DATA_DIR" &
+# Start readsb
+
+readsb 
+--device-type rtlsdr 
+--freq 1090000000 
+--gain auto 
+--interactive 
+--write-json-every 1 
+--write-json="$HOME/tar1090/html/data" &
 
 READSB_PID=$!
 
-cleanup() {
-  kill "$READSB_PID" 2>/dev/null || true
-}
-trap cleanup EXIT INT TERM
+# Give readsb a moment to start
 
 sleep 2
-cd "$TAR1090_DIR/html"
-python3 -m http.server 8081 >/tmp/tar1090-http.log 2>&1 &
+
+# Start the local tar1090 web server
+
+cd "$HOME/tar1090/html" || exit 1
+
+python3 -m http.server 8081 > /tmp/tar1090-http.log 2>&1 &
+
 HTTP_PID=$!
-trap 'kill "$HTTP_PID" 2>/dev/null || true; cleanup' EXIT INT TERM
 
-sleep 2
-open "http://localhost:8081"
+# Clean up both processes when the script exits
+
+cleanup() {
+echo
+echo "Stopping tar1090..."
+
+```
+kill "$HTTP_PID" 2>/dev/null
+kill "$READSB_PID" 2>/dev/null
+
+wait "$HTTP_PID" 2>/dev/null
+wait "$READSB_PID" 2>/dev/null
+
+echo "Stopped."
+```
+
+}
+
+trap cleanup INT TERM EXIT
+
+echo
+echo "tar1090 is running."
+echo "Open http://localhost:8081 in your browser."
+echo
+echo "Press Ctrl+C to stop."
+echo
+
+# Keep the script running while both processes are alive
 
 wait "$READSB_PID"
