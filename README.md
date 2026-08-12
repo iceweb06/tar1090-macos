@@ -44,12 +44,14 @@ If Homebrew is not already installed, install it from [brew.sh](https://brew.sh/
 
 ### 2. Download this repository
 
-Clone the repository or download it as a ZIP and open Terminal in the project directory.
+Clone the repository or download it as a ZIP.
 
 ### 3. Run the setup script
 
+From the project directory:
+
 ```bash
-chmod +x setup.sh run-tar1090.sh
+chmod +x setup.sh run-tar1090.sh tar1090.command
 ./setup.sh
 ```
 
@@ -57,22 +59,24 @@ The setup script will:
 
 * Install `readsb` with Homebrew if it is not already installed
 * Clone `tar1090` into `~/tar1090` if it is not already present
-* Download the aircraft database
-* Configure tar1090 route lookup
+* Create the required directories
+* Download the aircraft database if it is not already present
 
-### 4. Start the receiver
+### 4. Start tar1090
+
+The easiest way on macOS is to double-click:
+
+```text
+tar1090.command
+```
+
+This starts `readsb`, starts the local tar1090 web server, and opens the web interface automatically.
+
+You can also start it from Terminal:
 
 ```bash
 ./run-tar1090.sh
 ```
-
-The script starts `readsb`, writes live aircraft data to:
-
-```text
-~/tar1090/html/data/
-```
-
-and starts a local web server on port `8081`.
 
 Open:
 
@@ -136,7 +140,7 @@ Make sure Homebrew is installed and run:
 brew install readsb
 ```
 
-Then run the setup script again:
+Then run:
 
 ```bash
 ./setup.sh
@@ -146,9 +150,9 @@ Then run the setup script again:
 
 Make sure:
 
-1. The RTL-SDR dongle is connected directly to the Mac.
-2. The USB device is visible to macOS.
-3. No other SDR application is currently using the dongle.
+1. The RTL-SDR dongle is connected to the Mac.
+2. The antenna is connected to the dongle.
+3. No other SDR application is currently using the device.
 
 You can check connected USB devices with:
 
@@ -158,11 +162,22 @@ system_profiler SPUSBDataType
 
 Look for your RTL-SDR device.
 
+### No aircraft are showing
+
+Check the following:
+
+* The RTL-SDR is connected.
+* The antenna is connected.
+* The antenna is suitable for the 1090 MHz ADS-B band.
+* The antenna is positioned as high and unobstructed as practical.
+* You are in an area with aircraft traffic.
+* `readsb` is running without errors.
+
 ### The browser cannot connect to `localhost:8081`
 
-Make sure `run-tar1090.sh` is still running in Terminal.
+Make sure the launcher is still running.
 
-You can also check whether port 8081 is already being used:
+You can check whether port `8081` is already being used:
 
 ```bash
 lsof -i :8081
@@ -170,38 +185,25 @@ lsof -i :8081
 
 If another application is using the port, stop that application before starting tar1090.
 
-### No aircraft are showing
-
-Check the following:
-
-* The RTL-SDR is connected.
-* The antenna is connected.
-* The antenna is positioned reasonably well.
-* You are using an antenna suitable for the 1090 MHz ADS-B band.
-* You are in an area with aircraft traffic.
-* `readsb` is running without errors.
-
-For best reception, place the antenna as high and unobstructed as practical.
-
 ### Aircraft are visible but routes are missing
-
-This is usually a route lookup issue rather than an SDR reception issue.
 
 Check:
 
 **tar1090 → Settings → Lookup route**
 
-Also keep in mind that route information is obtained separately from the live ADS-B reception.
+Route information is obtained separately from the live ADS-B reception, so missing route information does not necessarily indicate a reception problem.
 
 ## Stopping
 
-Press:
+If tar1090 was started from Terminal, press:
 
 ```text
 Ctrl+C
 ```
 
-in the terminal running `run-tar1090.sh`.
+in the terminal running the script.
+
+If it was started by double-clicking `tar1090.command`, close the Terminal window after stopping the receiver.
 
 ## What This Project Is
 
